@@ -10,7 +10,10 @@ back into the real app without dragging the whole module along.
 | --- | --- |
 | `app/src/main/java/com/band8/home/ui/Home.kt` | The whole Home page: top bar (brand mark, title + chevron, marquee pill, star, badged bell), stories rail, post cards with embedded track cards, floating bottom nav with raised create button. |
 | `app/src/main/java/com/band8/home/ui/Skins.kt` | The six skins as data — colour, corner radius, tab treatment, plus the `trackCard` / `pill` / `navBar` tokens the feed chrome uses. |
-| `app/src/main/java/com/band8/home/MainActivity.kt` | Hosts the screen and owns the skin switch. |
+| `app/src/main/java/com/band8/home/ui/Routes.kt` | Every destination Home can reach, plus `HomeActions`, the one lambda per control. |
+| `app/src/main/java/com/band8/home/ui/HomeApp.kt` | Owns the back stack, the selected feed and the per-post follow/like state. |
+| `app/src/main/java/com/band8/home/ui/StubScreen.kt` | Placeholder page every route lands on until it is designed. |
+| `app/src/main/java/com/band8/home/MainActivity.kt` | Hosts `HomeApp()`. |
 
 The layout follows the reference BandLab home feed: a dark page with a stories rail up top,
 post cards that lead with the author row (ring avatar, `#tag` display names, Follow pill,
@@ -53,3 +56,32 @@ The composables are written to depend on nothing but `Palette`, `HomePost`, `Tra
 which is what makes them portable. When a change here is agreed, the layout is lifted into
 `android/app/src/main/java/com/bosstudios/app/ui/Feed.kt` and the palette fields are mapped onto
 the existing skin tokens rather than added as new ones.
+
+## Routes
+
+Every control on Home now goes somewhere. Unbuilt destinations land on `StubScreen`, so the
+navigation is complete before the layouts are. Back works (system back and the arrow).
+
+| Control | Route | Payload | Lane that will wire it in the app |
+| --- | --- | --- | --- |
+| Brand mark `B8` | `ProfileTab` | — | L5-auth-settings |
+| `Home` chevron | feed menu | Featured / Discover / Following | lane6-admin |
+| Marquee pill | `Promo` | — | L3-growth |
+| Star | `Trending` | — | L3-growth |
+| Bell | `Notifications` | — | L2-social |
+| Story card | `Story` | story id | L2-social |
+| Avatar / name / handle | `Profile` | handle | L2-social |
+| Follow pill | inline toggle | post id | L2-social |
+| Overflow `⋮` | `PostMenu` | post id | L2-social |
+| Track card | `Player` | post id | L4-studio |
+| Like pill | inline toggle | post id | L2-social |
+| Comment pill / comment bar | `Thread` | post id | L2-social |
+| Share | `Share` | post id | L2-social |
+| `New Post` | `Composer` | — | L2-social |
+| Nav `Play` | `Studio` | — | L4-studio |
+| Nav `Star` | `Library` | — | L4-devices |
+| Nav `Person` | `ProfileTab` | — | L5-auth-settings |
+| Nav raised create | `Composer` | — | L2-social |
+
+The design lives in `Home.kt`; the routing lives in `HomeApp.kt`. Adding a destination means one
+entry in `Route`, one lambda in `HomeActions`, and one `when` branch in `HomeApp`.

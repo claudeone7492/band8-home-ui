@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,31 +86,28 @@ data class Track(
 )
 
 data class HomePost(
+    val id: String,
     val author: String,
     val handle: String,
     val text: String,
     val likes: String,
     val comments: String,
     val track: Track,
-    val liked: Boolean = false,
 )
 
-data class Story(
-    val label: String,
-    val from: Color,
-    val to: Color,
-)
+data class Story(val id: String, val label: String, val from: Color, val to: Color)
 
 val sampleStories = listOf(
-    Story("You've just discovered your new favourite artist", Color(0xFF3A1C4F), Color(0xFFD14D6E)),
-    Story("Covering Lens by Ocean", Color(0xFF1E3A5F), Color(0xFF4FA3A5)),
-    Story("Studio session, take 7", Color(0xFF5F3A1C), Color(0xFFC98A3D)),
-    Story("Open mic night recap", Color(0xFF1C4F38), Color(0xFF6BC46B)),
-    Story("Backstage pass diary", Color(0xFF4F1C2A), Color(0xFFA55EEA)),
+    Story("s1", "You've just discovered your new favourite artist", Color(0xFF3A1C4F), Color(0xFFD14D6E)),
+    Story("s2", "Covering Lens by Ocean", Color(0xFF1E3A5F), Color(0xFF4FA3A5)),
+    Story("s3", "Studio session, take 7", Color(0xFF5F3A1C), Color(0xFFC98A3D)),
+    Story("s4", "Open mic night recap", Color(0xFF1C4F38), Color(0xFF6BC46B)),
+    Story("s5", "Backstage pass diary", Color(0xFF4F1C2A), Color(0xFFA55EEA)),
 )
 
 val samplePosts = listOf(
     HomePost(
+        id = "p1",
         author = "Rue #hiatus #School",
         handle = "@rue_wav",
         text = "This is such a banger. And the lyrics are so meaningful to me. So thank you MIREI for this banger 🙏🌹. Hope u guys like ittt ❤️",
@@ -117,6 +116,7 @@ val samplePosts = listOf(
         track = Track("Never In LA - MIREI", "Rue #hiatus #School", "3:10", "Pop"),
     ),
     HomePost(
+        id = "p2",
         author = "Kaito Mori #newdrop",
         handle = "@kaitomori",
         text = "tracked the whole EP live in one room, no edits. it finally breathes 🌊",
@@ -125,6 +125,7 @@ val samplePosts = listOf(
         track = Track("Tidewater - Kaito Mori", "Kaito Mori #newdrop", "4:02", "Indie"),
     ),
     HomePost(
+        id = "p3",
         author = "Sana Okafor",
         handle = "@sanawaves",
         text = "ran the vocals through the tape deck twice and now everything sits exactly where it should.",
@@ -148,19 +149,27 @@ fun HomeScreen(
     palette: Palette,
     current: SkinName,
     onSkin: (Palette) -> Unit,
+    feed: String,
+    feeds: List<String>,
+    onFeed: (String) -> Unit,
+    following: Set<String>,
+    liked: Set<String>,
+    actions: HomeActions,
 ) {
     Box(Modifier.fillMaxSize().background(palette.background)) {
         Column(Modifier.fillMaxSize()) {
             SkinStrip(palette, current, onSkin)
-            TopBar(palette)
+            TopBar(palette, feed, feeds, onFeed, actions)
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 12.dp),
             ) {
-                item { StoriesRail(palette) }
-                items(samplePosts) { PostCard(palette, it) }
+                item { StoriesRail(palette, actions) }
+                items(samplePosts) { post ->
+                    PostCard(palette, post, post.id in liked, post.id in following, actions)
+                }
             }
-            BottomNav(palette)
+            BottomNav(palette, actions)
         }
     }
 }
@@ -197,36 +206,62 @@ private fun SkinStrip(palette: Palette, current: SkinName, onSkin: (Palette) -> 
 }
 
 @Composable
-private fun TopBar(palette: Palette) {
+private fun TopBar(
+    palette: Palette,
+    feed: String,
+    feeds: List<String>,
+    onFeed: (String) -> Unit,
+    actions: HomeActions,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrandMark(palette)
+        BrandMark(palette, actions)
         Spacer(Modifier.width(10.dp))
         Text("Home", color = palette.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Icon(
-            Icons.Filled.ArrowDropDown,
-            contentDescription = null,
-            tint = palette.onSurface,
-            modifier = Modifier.size(26.dp),
-        )
+        Box {
+            Icon(
+                Icons.Filled.ArrowDropDown,
+                contentDescription = "Switch feed",
+                tint = palette.onSurface,
+                modifier = Modifier.size(26.dp).clickable { menuOpen = true },
+            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                feeds.forEach { name ->
+                    DropdownMenuItem(
+                        text = { Text(name, color = if (name == feed) palette.accent else palette.onSurface) },
+                        onClick = {
+                            menuOpen = false
+                            onFeed(name)
+                        },
+                    )
+                }
+            }
+        }
         Spacer(Modifier.weight(1f))
-        MarqueePill(Modifier.padding(end = 10.dp))
-        Icon(Icons.Filled.Star, contentDescription = null, tint = palette.onSurface, modifier = Modifier.size(24.dp))
+        MarqueePill(palette, Modifier.padding(end = 10.dp), actions)
+        Icon(
+            Icons.Filled.Star,
+            contentDescription = "Trending",
+            tint = palette.onSurface,
+            modifier = Modifier.size(24.dp).clickable(onClick = actions.openTrending),
+        )
         Spacer(Modifier.width(16.dp))
-        BadgedBell(palette, count = 107)
+        BadgedBell(palette, count = 107, actions)
     }
 }
 
 @Composable
-private fun BrandMark(palette: Palette) {
+private fun BrandMark(palette: Palette, actions: HomeActions) {
     Box(
         Modifier
             .size(36.dp)
             .clip(CircleShape)
             .background(palette.onSurface)
-            .border(1.dp, palette.outline, CircleShape),
+            .border(1.dp, palette.outline, CircleShape)
+            .clickable(onClick = actions.openBrand),
         contentAlignment = Alignment.Center,
     ) {
         Text("B8", color = palette.background, fontSize = 13.sp, fontWeight = FontWeight.Black)
@@ -234,7 +269,7 @@ private fun BrandMark(palette: Palette) {
 }
 
 @Composable
-private fun MarqueePill(modifier: Modifier = Modifier) {
+private fun MarqueePill(palette: Palette, modifier: Modifier = Modifier, actions: HomeActions) {
     var segmentWidth by remember { mutableStateOf(0) }
     val transition = rememberInfiniteTransition(label = "marquee")
     val shift by transition.animateFloat(
@@ -251,7 +286,8 @@ private fun MarqueePill(modifier: Modifier = Modifier) {
             .width(185.dp)
             .height(32.dp)
             .clip(RoundedCornerShape(50))
-            .background(Brush.linearGradient(Rainbow)),
+            .background(Brush.linearGradient(Rainbow))
+            .clickable(onClick = actions.openPromo),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -282,13 +318,13 @@ private fun MarqueeSegment(onWidth: (Int) -> Unit) {
 }
 
 @Composable
-private fun BadgedBell(palette: Palette, count: Int) {
+private fun BadgedBell(palette: Palette, count: Int, actions: HomeActions) {
     Box {
         Icon(
             Icons.Filled.Notifications,
-            contentDescription = null,
+            contentDescription = "Notifications",
             tint = palette.onSurface,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(24.dp).clickable(onClick = actions.openNotifications),
         )
         Box(
             Modifier
@@ -304,23 +340,24 @@ private fun BadgedBell(palette: Palette, count: Int) {
 }
 
 @Composable
-private fun StoriesRail(palette: Palette) {
+private fun StoriesRail(palette: Palette, actions: HomeActions) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(sampleStories) { story -> StoryCard(palette, story) }
+        items(sampleStories) { story -> StoryCard(palette, story, actions) }
     }
 }
 
 @Composable
-private fun StoryCard(palette: Palette, story: Story) {
+private fun StoryCard(palette: Palette, story: Story, actions: HomeActions) {
     Box(
         Modifier
             .width(140.dp)
             .height(196.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Brush.linearGradient(listOf(story.from, story.to))),
+            .background(Brush.linearGradient(listOf(story.from, story.to)))
+            .clickable { actions.openStory(story.id) },
     ) {
         if (story.label.isNotEmpty()) {
             Column(
@@ -362,49 +399,60 @@ private fun PlayRing(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PostCard(palette: Palette, post: HomePost) {
+private fun PostCard(palette: Palette, post: HomePost, liked: Boolean, following: Boolean, actions: HomeActions) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        PostHeader(palette, post)
+        PostHeader(palette, post, following, actions)
         Spacer(Modifier.height(10.dp))
         Text(post.text, color = palette.onSurface, fontSize = 15.sp, lineHeight = 22.sp)
         Spacer(Modifier.height(12.dp))
-        TrackCard(palette, post.track)
+        TrackCard(palette, post.track, actions.openPlayer, post.id)
         Spacer(Modifier.height(12.dp))
-        PostActions(palette, post)
+        PostActions(palette, post, liked, actions)
         Spacer(Modifier.height(14.dp))
-        CommentBar(palette)
+        CommentBar(palette, post.id, actions)
     }
 }
 
 @Composable
-private fun PostHeader(palette: Palette, post: HomePost) {
+private fun PostHeader(palette: Palette, post: HomePost, following: Boolean, actions: HomeActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(42.dp)
                 .clip(CircleShape)
                 .background(palette.accent.copy(alpha = 0.20f))
-                .border(2.dp, palette.accent, CircleShape),
+                .border(2.dp, palette.accent, CircleShape)
+                .clickable { actions.openProfile(post.handle) },
             contentAlignment = Alignment.Center,
         ) {
             Text(post.author.take(1), color = palette.accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).clickable { actions.openProfile(post.handle) }) {
             TokenText(palette, post.author, fontSize = 15.sp, baseWeight = FontWeight.SemiBold)
             Text(post.handle, color = palette.muted, fontSize = 13.sp)
         }
         Box(
             Modifier
                 .clip(RoundedCornerShape(50))
-                .background(palette.pill)
-                .clickable { }
+                .background(if (following) palette.onSurface else palette.pill)
+                .clickable { actions.follow(post.id) }
                 .padding(horizontal = 18.dp, vertical = 7.dp),
         ) {
-            Text("Follow", color = palette.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(
+                if (following) "Following" else "Follow",
+                color = if (following) palette.background else palette.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+            )
         }
         Spacer(Modifier.width(6.dp))
-        Icon(Icons.Filled.MoreVert, contentDescription = null, tint = palette.onSurface, modifier = Modifier.size(20.dp))
+        Icon(
+            Icons.Filled.MoreVert,
+            contentDescription = "Post options",
+            tint = palette.onSurface,
+            modifier = Modifier.size(20.dp).clickable { actions.openPostMenu(post.id) },
+        )
     }
 }
 
@@ -432,12 +480,13 @@ private fun TokenText(
 }
 
 @Composable
-private fun TrackCard(palette: Palette, track: Track) {
+private fun TrackCard(palette: Palette, track: Track, onOpen: (String) -> Unit, postId: String) {
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(palette.trackCard)
+            .clickable { onOpen(postId) }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -488,20 +537,20 @@ private fun TrackCard(palette: Palette, track: Track) {
 }
 
 @Composable
-private fun PostActions(palette: Palette, post: HomePost) {
+private fun PostActions(palette: Palette, post: HomePost, liked: Boolean, actions: HomeActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        ActionPill(palette) {
+        ActionPill(palette, onClick = { actions.like(post.id) }) {
             Icon(
-                if (post.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription = null,
-                tint = if (post.liked) palette.accent else palette.onSurface,
+                if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = if (liked) "Unlike" else "Like",
+                tint = if (liked) palette.accent else palette.onSurface,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(post.likes, color = palette.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.width(10.dp))
-        ActionPill(palette) {
+        ActionPill(palette, onClick = { actions.openThread(post.id) }) {
             CommentBubble(palette.onSurface, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text(post.comments, color = palette.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -512,21 +561,21 @@ private fun PostActions(palette: Palette, post: HomePost) {
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.pill)
-                .clickable { },
+                .clickable { actions.share(post.id) },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Share, contentDescription = null, tint = palette.onSurface, modifier = Modifier.size(17.dp))
+            Icon(Icons.Filled.Share, contentDescription = "Share", tint = palette.onSurface, modifier = Modifier.size(17.dp))
         }
     }
 }
 
 @Composable
-private fun ActionPill(palette: Palette, content: @Composable RowScope.() -> Unit) {
+private fun ActionPill(palette: Palette, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
             .background(palette.pill)
-            .clickable { }
+            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -555,25 +604,29 @@ private fun CommentBubble(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CommentBar(palette: Palette) {
+private fun CommentBar(palette: Palette, postId: String, actions: HomeActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(28.dp)
                 .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.20f)),
+                .background(palette.accent.copy(alpha = 0.20f))
+                .clickable { actions.openThread(postId) },
         )
         Text(
             "Leave a comment...",
             color = palette.muted,
             fontSize = 14.sp,
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .clickable { actions.openThread(postId) }
+                .padding(horizontal = 12.dp),
         )
         Row(
             Modifier
                 .clip(RoundedCornerShape(50))
                 .background(Color.White)
-                .clickable { }
+                .clickable(onClick = actions.openComposer)
                 .padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -585,7 +638,7 @@ private fun CommentBar(palette: Palette) {
 }
 
 @Composable
-private fun BottomNav(palette: Palette) {
+private fun BottomNav(palette: Palette, actions: HomeActions) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(
             Modifier
@@ -595,11 +648,11 @@ private fun BottomNav(palette: Palette) {
                 .padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavItem(palette, Icons.Filled.Home, selected = true, modifier = Modifier.weight(1f))
-            NavItem(palette, Icons.Filled.PlayArrow, selected = false, modifier = Modifier.weight(1f))
+            NavItem(palette, Icons.Filled.Home, selected = true, modifier = Modifier.weight(1f), onClick = {})
+            NavItem(palette, Icons.Filled.PlayArrow, selected = false, modifier = Modifier.weight(1f), onClick = actions.openStudio)
             Spacer(Modifier.weight(1f))
-            NavItem(palette, Icons.Filled.Star, selected = false, modifier = Modifier.weight(1f))
-            NavItem(palette, Icons.Filled.Person, selected = false, modifier = Modifier.weight(1f))
+            NavItem(palette, Icons.Filled.Star, selected = false, modifier = Modifier.weight(1f), onClick = actions.openLibrary)
+            NavItem(palette, Icons.Filled.Person, selected = false, modifier = Modifier.weight(1f), onClick = actions.openProfileTab)
         }
         Box(
             Modifier
@@ -609,7 +662,7 @@ private fun BottomNav(palette: Palette) {
                 .clip(CircleShape)
                 .background(palette.accent)
                 .border(3.dp, palette.background, CircleShape)
-                .clickable { },
+                .clickable(onClick = actions.openComposer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Create", tint = palette.onAccent, modifier = Modifier.size(28.dp))
@@ -618,8 +671,14 @@ private fun BottomNav(palette: Palette) {
 }
 
 @Composable
-private fun NavItem(palette: Palette, icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
+private fun NavItem(
+    palette: Palette,
+    icon: ImageVector,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(
             icon,
             contentDescription = null,
