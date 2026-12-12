@@ -1,0 +1,128 @@
+package com.band8.home.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * One skin is one set of decisions: colour, corner, weight and chrome.
+ * The six here mirror `object Skins` in the app's `ui/Theme.kt`, trimmed to what Home uses.
+ * Edit a row and the whole page follows.
+ */
+enum class SkinName { BandLab, Oktalith, OpenDaw, SoundCraft, Paper, Yadaw }
+
+data class Palette(
+    val skin: SkinName,
+    val label: String,
+    val dark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val onSurface: Color,
+    val muted: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val outline: Color,
+    val cardRadius: Dp,
+    val mediaRadius: Dp,
+    val underlineTabs: Boolean,
+    val uppercaseTabs: Boolean,
+)
+
+val Skins: List<Palette> = listOf(
+    Palette(
+        skin = SkinName.BandLab,
+        label = "BandLab",
+        dark = false,
+        background = Color(0xFFFFFFFF),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF0A0A0A),
+        muted = Color(0xFF6B6B6B),
+        accent = Color(0xFF0B6BFF),
+        onAccent = Color(0xFFFFFFFF),
+        outline = Color(0xFFE6E6E6),
+        cardRadius = 12.dp,
+        mediaRadius = 10.dp,
+        underlineTabs = true,
+        uppercaseTabs = false,
+    ),
+    Palette(
+        skin = SkinName.Oktalith,
+        label = "Oktalith",
+        dark = true,
+        background = Color(0xFF0B0D10),
+        surface = Color(0xFF14181D),
+        onSurface = Color(0xFFE6EDF3),
+        muted = Color(0xFF8A949E),
+        accent = Color(0xFF35E0C8),
+        onAccent = Color(0xFF04110F),
+        outline = Color(0xFF232A32),
+        cardRadius = 4.dp,
+        mediaRadius = 3.dp,
+        underlineTabs = false,
+        uppercaseTabs = true,
+    ),
+    Palette(
+        skin = SkinName.OpenDaw,
+        label = "openDAW",
+        dark = true,
+        background = Color(0xFF15171A),
+        surface = Color(0xFF1D2126),
+        onSurface = Color(0xFFEDEFF2),
+        muted = Color(0xFF9AA3AC),
+        accent = Color(0xFFF2A03D),
+        onAccent = Color(0xFF1A1206),
+        outline = Color(0xFF2A2F36),
+        cardRadius = 2.dp,
+        mediaRadius = 2.dp,
+        underlineTabs = false,
+        uppercaseTabs = false,
+    ),
+    Palette(
+        skin = SkinName.SoundCraft,
+        label = "SoundCraft",
+        dark = false,
+        background = Color(0xFFFBF6EF),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF221A12),
+        muted = Color(0xFF7A6A58),
+        accent = Color(0xFFE4572E),
+        onAccent = Color(0xFFFFFFFF),
+        outline = Color(0xFFEDE1D2),
+        cardRadius = 16.dp,
+        mediaRadius = 12.dp,
+        underlineTabs = false,
+        uppercaseTabs = false,
+    ),
+    Palette(
+        skin = SkinName.Paper,
+        label = "Paper",
+        dark = false,
+        background = Color(0xFFF7F3E8),
+        surface = Color(0xFFFFFDF6),
+        onSurface = Color(0xFF1F1B16),
+        muted = Color(0xFF6F6455),
+        accent = Color(0xFF2F2A22),
+        onAccent = Color(0xFFF7F3E8),
+        outline = Color(0xFFD8CFBC),
+        cardRadius = 0.dp,
+        mediaRadius = 0.dp,
+        underlineTabs = true,
+        uppercaseTabs = true,
+    ),
+    Palette(
+        skin = SkinName.Yadaw,
+        label = "YADAW",
+        dark = true,
+        background = Color(0xFF101214),
+        surface = Color(0xFF181B1E),
+        onSurface = Color(0xFFDCE3E8),
+        muted = Color(0xFF86929B),
+        accent = Color(0xFF4CC2FF),
+        onAccent = Color(0xFF03131C),
+        outline = Color(0xFF242A2F),
+        cardRadius = 6.dp,
+        mediaRadius = 4.dp,
+        underlineTabs = false,
+        uppercaseTabs = false,
+    ),
+)
